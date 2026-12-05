@@ -1,0 +1,50 @@
+# docker-compose.completo.yml — Laboratório 02 (D4-E2, slides 15 e 16).
+#
+# Dois serviços: o banco e a imagem do laboratório 01.
+#
+# Subida:  docker compose -f infra/docker-compose.completo.yml up --build -d
+
+# Nome declarado: sem ele o Compose usaria o nome da pasta (infra), e o arquivo
+# do perfil leve, na mesma pasta, substituiria os containers deste.
+name: lab02-completo
+
+services:
+  banco:
+    # Versão fixa: `latest` muda sem aviso.
+    image: pgvector/pgvector:0.8.6-pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: projeto
+    # Volume nomeado: o dado mora fora do container. `down` preserva o volume;
+    # `down -v` apaga o volume e o dado junto.
+    volumes:
+      - dados_lab02:/var/lib/postgresql/data
+    # "De pé" não é "pronto". O -h 127.0.0.1 obriga o teste a usar a rede: na
+    # primeira subida o PostgreSQL liga um servidor temporário, só local, para
+    # criar a base, e sem o -h ele já seria dado como pronto nesse momento.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d projeto"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  app:
+    # A imagem do laboratório 01. Este arquivo mora em infra/, então o contexto
+    # de construção é a pasta de cima (a raiz do projeto).
+    build:
+      context: ..
+    command: ["python", "-m", "ams.demo_banco"]
+    environment:
+      # `banco` é o NOME DO SERVIÇO: é por ele, e não por localhost, que a
+      # aplicação alcança o banco na rede interna do Compose.
+      BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+    depends_on:
+      banco:
+        # Espera a verificação de saúde passar, não apenas o processo começar.
+        condition: service_healthy
+    restart: "no"
+
+# Declaração do volume usado pelo serviço banco.
+volumes:
+  dados_lab02:
