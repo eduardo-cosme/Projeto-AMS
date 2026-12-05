@@ -12,6 +12,10 @@ services:
   banco:
     # Versão fixa: `latest` muda sem aviso.
     image: pgvector/pgvector:0.8.6-pg16
+    # Laboratório 03: publica a porta só para este computador (127.0.0.1), para o
+    # rodar-sql.py e o teste, que rodam fora do conjunto. Porta 5433 no computador
+    # porque a 5432 já é usada por um PostgreSQL instalado no Windows.
+    ports: ["127.0.0.1:5433:5432"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: projeto
