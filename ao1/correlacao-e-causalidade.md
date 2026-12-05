@@ -1,34 +1,30 @@
 # Correlação e causalidade no AMS
 
-**A correlação.** No AI4I 2020 completo (10.000 registros, `data/raw/ai4i2020.csv`), **rotação e torque andam em sentido oposto**:
-r = **−0,875** (IC 95% por reamostragem, semente 20261126: [−0,879; −0,870]). Quando a rotação sobe, o torque cai, e vice-versa.
-A relação aparece igual nos três tipos de produto (L −0,873; M −0,877; H −0,878) e igual entre registros com falha (−0,880) e sem falha (−0,889).
+**A correlação.**
+Na base completa AI4I 2020 (10.000 registros), foi identificada uma forte correlação negativa entre rotação e torque (r = -0,875). Isso significa que, quando a rotação aumenta, o torque tende a diminuir, e vice-versa.
+O intervalo de confiança de 95% foi de [-0,879; -0,870], indicando uma relação consistente. Esse comportamento também aparece nos três tipos de produto (L, M e H) e tanto nos registros com falha quanto nos registros sem falha.
+
+Importante: essa correlação indica uma associação entre as variáveis, mas não significa que uma seja a causa da outra.
+
 Gráfico: `correlacao-rotacao-torque.png`; cálculo no notebook `notebooks/03-estatistica.ipynb`, seção 4.
 
-**Por que importa para o agente.** Torque alto também anda junto com falha: a taxa de falha é 11,5% no quintil superior de torque e entre 0,4% e 2,3% nos
-demais. Seria tentador ler "rotação baixa → falha" ou "alto torque causa falha" e escrever uma regra a partir disso. A correlação sozinha não autoriza nenhuma
-das duas leituras.
+**Por que importa para o agente.**
+Os registros mostram que torques mais altos estão associados a uma maior taxa de falhas: 11,5% no grupo de maior torque, contra 0,4% a 2,3% nos demais grupos.
+Isso pode indicar uma condição de atenção para o agente, mas não significa que o torque alto cause falhas ou que a rotação baixa seja a causa do problema. Portanto, essas correlações devem servir como indicadores para análise, e não como regras definitivas de decisão.
 
 ## Duas explicações não causais
 
 **1. Confundimento: o regime de potência constante (uma causa comum aos dois).**
-Potência = torque × velocidade angular. Se o processo é operado para entregar uma potência aproximadamente fixa, qualquer ponto de operação "paga" alta rotação com
-baixo torque e baixa rotação com alto torque, **sem que uma variável cause a outra**: ambas são consequência do setpoint de potência. O dado é coerente com isso: a
-potência calculada tem coeficiente de variação de 0,17 (média ≈ 6.280 W), menor que o do torque sozinho (0,25) — a combinação é mais estável do que cada parte.
-O produto (L/M/H) não é o confundidor: a correlação é a mesma em cada tipo. O teste que distinguiria: comparar registros com a **mesma potência demandada** — se a
-correlação residual sumir, era o regime.
+A rotação e o torque podem variar em sentidos opostos porque o motor busca manter uma potência aproximadamente constante. Nesse cenário, quando a rotação aumenta, o torque diminui, sem que uma variável seja necessariamente a causa da outra. Ambas são influenciadas pela potência exigida pelo processo.
+Os dados reforçam essa hipótese: a potência calculada apresenta menor variação (CV = 0,17) do que o torque (CV = 0,25). Para confirmar, seria necessário comparar registros com a mesma potência demandada e verificar se a correlação entre rotação e torque permanece.
 
 **2. Causalidade reversa: a carga puxa a rotação, não o contrário.**
-Num motor/fuso real, **aumentar a carga (torque resistente) faz a rotação cair** até o controle compensar. A seta física vai de torque → rotação, e não de rotação → torque.
-Quem lesse "reduzir a rotação reduz o torque" (ou o inverso) estaria invertendo o sentido. Para o AMS isso muda a ação: em vez de mexer na rotação para "baixar o torque",
-a causa a investigar é a carga (ferramenta desgastada, material mais duro).
+Num motor/fuso real, o aumento da carga resistente exige mais torque e pode provocar a queda da rotação até que o sistema de controle faça a compensação necessária.
+Portanto, não se deve concluir que a rotação baixa causa torque alto. A carga pode ser a origem dessa relação, como no caso de uma ferramenta desgastada ou de um material mais duro.
 
-*(Uma terceira leitura, menor, é viés de seleção: o AI4I é um conjunto sintético de pontos de operação previstos pelo gerador, não uma amostra aleatória de uma fábrica,
-então a força da relação pode ser em parte um traço da simulação.)*
+*(Uma terceira leitura, menor, é viés de seleção: o AI4I é um conjunto sintético de pontos de operação previstos pelo gerador, não uma amostra aleatória de uma fábrica, então a força da relação pode ser em parte um traço da simulação.)*
 
 ## O que o AMS faz com isso
-- A regra da linha de base usa vibração, temperatura e histórico de falhas da família — **não** usa rotação nem torque, então esta correlação não contamina a decisão.
-- Se uma variante futura usar torque ou rotação como entrada, deve tratá-las como **um sinal só** (são quase redundantes) e testar por intervenção ou por estratificação
-  por potência, não só por correlação.
-- A correlação entre torque alto e falha (11,5% no quintil superior) é compatível com desgaste e sobrecarga causando ambos; só um experimento ou um desenho que controle a
-  carga separa "torque causa falha" de "carga elevada causa as duas coisas".
+Regra atual: utiliza vibração, temperatura e histórico de falhas da família de máquinas. Não utiliza rotação nem torque, portanto, essa correlação não interfere nas decisões atuais do agente.
+Variantes futuras: caso utilizem rotação ou torque, essas variáveis devem ser analisadas em conjunto, pois apresentam forte correlação e informações semelhantes. Também será necessário testar seus efeitos considerando a potência, e não apenas a correlação entre elas.
+Relação com falhas: o torque elevado está associado a uma maior taxa de falhas (11,5% no grupo de maior torque). Porém, isso não comprova que o torque cause falhas. Desgaste ou sobrecarga podem elevar o torque e, ao mesmo tempo, aumentar o risco de falha. Para confirmar a causa, seria necessário realizar experimentos ou análises que controlem a influência da carga.
