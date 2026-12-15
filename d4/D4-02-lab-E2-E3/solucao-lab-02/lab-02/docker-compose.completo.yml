@@ -1,0 +1,57 @@
+# docker-compose.completo.yml — SOLUÇÃO comentada (D4-E2 slides 15 e 16).
+#
+# Subida:  docker compose -f infra/docker-compose.completo.yml up --build -d
+
+# O nome declarado evita o acidente que a conferência de execução descobriu:
+# sem `name`, o Compose deduz o nome do projeto da PASTA — e os dois arquivos
+# moram em `infra/`. Subir o perfil leve depois do completo, com o mesmo nome
+# deduzido, SUBSTITUI os containers em silêncio em vez de criar um segundo
+# conjunto: você acha que trocou de perfil e continua com o stack velho de pé.
+# Cada arquivo declara o seu, e os dois são diferentes.
+name: lab02-completo
+
+services:
+  banco:
+    image: pgvector/pgvector:0.8.6-pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: projeto
+    # O volume nomeado é o que separa o dado do container: `down` destrói
+    # containers, e o dado fica; `down -v` destrói o volume, e o dado vai
+    # junto. É a diferença entre a terceira e a quarta pergunta do slide 16.
+    volumes:
+      - dados_lab02:/var/lib/postgresql/data
+    # "De pé" não é "pronto": o processo do banco existe alguns segundos antes
+    # de aceitar conexão. O pg_isready responde exatamente esta pergunta, e é
+    # ele que a condição de dependência da `app` consulta — intervalo curto e
+    # várias tentativas, porque em máquina lenta o intervalo passa de dez
+    # segundos e é exatamente aí que a dependência simples falha.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d projeto"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+    command: ["python", "-m", "oficina.demo_banco"]   # SEU pacote aqui
+    environment:
+      # `banco` é o nome do SERVIÇO, e vira o endereço na rede interna do
+      # Compose. Dentro da rede não existe localhost apontando para o banco —
+      # quem respondeu por localhost na pergunta 1 do slide 16 provavelmente
+      # publicou a porta e testou da máquina, não de dentro do container.
+      BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+    depends_on:
+      banco:
+        # A condição é o defeito número um da devolutiva do E3: `service_started`
+        # espera o PROCESSO existir; `service_healthy` espera a verificação de
+        # saúde acima passar. Sem ela, a app sobe primeiro, a conexão recusa,
+        # e o erro aparece na máquina de quem corrige — não na sua.
+        condition: service_healthy
+    restart: "no"
+
+# A declaração do volume — o PREENCHER que a seção `volumes` do serviço cita.
+volumes:
+  dados_lab02:
