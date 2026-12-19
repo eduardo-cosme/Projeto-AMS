@@ -16,7 +16,7 @@ import os
 
 import psycopg
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .adaptador_baseline import decidir
 from .ferramentas import roteador  # o roteador de ferramentas: pronto, ligado e vazio
@@ -28,7 +28,10 @@ app.include_router(roteador)
 # ── os dois modelos — é deles que a documentação nasce sozinha ───────────────
 
 class Caso(BaseModel):
-    texto: str
+    # Teto de tamanho da entrada (slide 8): sem ele a rota aceita um livro
+    # inteiro. 10.000 caracteres comportam a maior descrição do domínio e
+    # recusam o resto com HTTP 422, sem lógica de validação dentro da rota.
+    texto: str = Field(max_length=10_000)
     prioridade: int = 3
 
 
