@@ -1,0 +1,52 @@
+arquivo : C:\Boaventura\educosme\pos-IA\aulas\aula-4\D4-AO1\D4-04-comecar-a-ao1\projeto-referencia\dominio-vetores\buscar.sql
+banco   : postgresql://neondb_owner:***@<endereço-do-Neon>/neondb?sslmode=require&channel_binding=require   (da variável de ambiente BANCO_URL)
+comandos: 3
+--------------------------------------------------------------
+[1/3] CREATE INDEX IF NOT EXISTS documentos_vetor_hnsw
+  ✅ CREATE INDEX
+[2/3] SELECT caminho, left(trecho, 110) AS trecho,
+  — linha 1
+      caminho   : brutos/os-2026-0020.txt
+      trecho    : O desgaste da ferramenta atingiu 148 min, indicando necessidade iminente de substituição do insert de corte pa
+      distancia : 0.0
+  — linha 2
+      caminho   : brutos/os-2026-0024.txt
+      trecho    : O desgaste da ferramenta atingiu 210 min, indicando necessidade iminente de substituição do insert de corte pa
+      distancia : 0.08507039191011112
+  — linha 3
+      caminho   : brutos/os-2026-0022.txt
+      trecho    : O desgaste elevado da ferramenta (155 min) indica necessidade urgente de troca do insert de corte e regulagem,
+      distancia : 0.09643761941795637
+  — linha 4
+      caminho   : brutos/os-2026-0016.txt
+      trecho    : O desgaste da ferramenta atingiu 96 minutos, valor extremamente elevado que indica risco iminente de quebra do
+      distancia : 0.14054225892731265
+  — linha 5
+      caminho   : brutos/os-2026-0010.txt
+      trecho    : O desgaste elevado da ferramenta de corte indica necessidade de intervenção para evitar danos ao processo, com
+      distancia : 0.1692065495723757
+  (5 linha(s))
+[3/3] SELECT caminho, left(trecho, 110) AS trecho,
+  — linha 1
+      caminho   : brutos/ai4i-8358.txt
+      trecho    : Parada registrada por desgaste da ferramenta: máquina tipo L, 1385 rpm, torque 46.3 Nm, desgaste da ferramenta
+      distancia : 0.05906014578454866
+  — linha 2
+      caminho   : brutos/ai4i-4208.txt
+      trecho    : Parada registrada por desgaste da ferramenta: máquina tipo M, 1710 rpm, torque 30.4 Nm, desgaste da ferramenta
+      distancia : 0.06711622052394095
+  — linha 3
+      caminho   : brutos/ai4i-195.txt
+      trecho    : Parada registrada por falha de potência: máquina tipo M, 2678 rpm, torque 10.7 Nm, desgaste da ferramenta 86 m
+      distancia : 0.08298681682579911
+  — linha 4
+      caminho   : brutos/ai4i-593.txt
+      trecho    : Leitura sem falha (desgaste da ferramenta elevado, mas sem falha): máquina tipo H, 1668 rpm, torque 27.9 Nm, d
+      distancia : 0.08785765839470006
+  — linha 5
+      caminho   : brutos/ai4i-2861.txt
+      trecho    : Leitura sem falha (desgaste da ferramenta elevado, mas sem falha): máquina tipo H, 1463 rpm, torque 49.2 Nm, d
+      distancia : 0.08954896233115128
+  (5 linha(s))
+--------------------------------------------------------------
+✅ arquivo executado até o fim

@@ -41,3 +41,6 @@ jupyterlab==4.6.3
 
 # Banco de dados (D4 lab 02: demo_banco fala com o PostgreSQL do Compose)
 psycopg[binary]==3.3.9
+
+# Armazenamento de objetos compatível com S3 (D4 AO1: src/ams/objetos.py)
+boto3==1.36.6

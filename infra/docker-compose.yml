@@ -1,0 +1,68 @@
+# docker-compose.yml — Projeto-AMS, Atividade Orientada 1 (D4). Perfil LEVE.
+#
+# Sobe UM serviço: a API do AMS, construída pelo Dockerfile da raiz (o do
+# laboratório 01). Os outros dois componentes são serviços gerenciados, fora
+# deste arquivo, e entram só como endereço no infra/.env:
+#
+#   banco     Postgres com a extensão pgvector (Neon)  -> BANCO_URL
+#   objetos   armazenamento compatível com S3 (Supabase) -> OBJETOS_URL e as
+#             duas chaves
+#
+# Por isso não há aqui volume nomeado nem verificação de saúde de banco: não há
+# banco em container para guardar nem para vigiar — o dado mora no Neon. O
+# perfil completo (banco, objetos e modelo em container) NÃO foi adotado nem
+# testado neste projeto: a máquina de desenvolvimento não tem memória para
+# validá-lo (veja infra/README.md). Este arquivo não afirma nada sobre ele.
+#
+# Subida (da raiz do projeto, depois de criar infra/.env a partir do exemplo):
+#
+#   docker compose -f infra/docker-compose.yml up --wait --build
+#
+# Nome do projeto declarado: sem ele o Compose usaria o nome da pasta (infra), e
+# o docker-compose.leve.yml do laboratório 02, na mesma pasta, substituiria os
+# containers deste.
+name: ams-leve
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    # O Dockerfile termina com o comando do laboratório 01 (a demonstração). Aqui
+    # o serviço é a API, então o comando é trocado: uvicorn serve `ams.api:app`.
+    command: ["uvicorn", "ams.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      # Nomes de variável, e não valores: quem preenche é o infra/.env. `:-`
+      # deixa a variável vazia (e não ausente) quando ela é opcional.
+      BANCO_URL: ${BANCO_URL}                  # Neon: postgresql://…
+      OBJETOS_URL: ${OBJETOS_URL}              # Supabase: rota S3, termina em /s3
+      OBJETOS_ACCESS_KEY: ${OBJETOS_ACCESS_KEY}
+      OBJETOS_SECRET_KEY: ${OBJETOS_SECRET_KEY}
+      OBJETOS_BUCKET: ${OBJETOS_BUCKET:-projeto}
+      # O modelo do AMS é a API do Gemini (src/ams/llm.py), e não um serviço do
+      # conjunto: é o que o verificador usa para saber que o perfil é o leve.
+      MODELO_ORIGEM: api
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AMS_MODO_OFFLINE: ${AMS_MODO_OFFLINE:-}
+      AUTOMACAO_URL: ${AUTOMACAO_URL:-}        # vazia: fluxo em Python
+      RASTROS_DESTINO: ${RASTROS_DESTINO:-hospedado}
+      RASTROS_URL: ${RASTROS_URL:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    # A API tem verificação de saúde como qualquer outro serviço, por um motivo
+    # só: sem ela, `up --wait` devolve o terminal quando o container está
+    # RODANDO, e não quando está PRONTO. A preparação da subida — extensão de
+    # vetores, tabela `documentos`, os cinco prefixos do bucket — ainda está em
+    # curso, e o verificador executado logo em seguida acusaria falhas num stack
+    # certo. O servidor só aceita conexão depois que a preparação termina, então
+    # uma resposta de /health é exatamente o sinal de "pronto".
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 5s

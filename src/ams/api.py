@@ -9,16 +9,33 @@ Rodar:
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 
+from ams import stack
 from ams.config import carregar_config
 from ams.llm import ErroLlm, avaliar_risco
 from ams.modelos import AvaliacaoRisco, OrdemServico
+
+
+@asynccontextmanager
+async def _vida(app: FastAPI) -> AsyncIterator[None]:
+    """Na subida, prepara o banco (extensão e tabela) e o bucket (cinco prefixos).
+
+    Nunca derruba o processo: o que falhar reaparece em `/health`, que é onde
+    se olha (ver `ams.stack.preparar`).
+    """
+    stack.preparar()
+    yield
+
 
 app = FastAPI(
     title="AMS — Assistente de Manutenção Segura",
     description="Avalia risco de falha e normas aplicáveis de uma ordem de serviço (D1).",
     version="0.1.0",
+    lifespan=_vida,
 )
 
 CONFIG = carregar_config()
@@ -28,6 +45,16 @@ CONFIG = carregar_config()
 def saude() -> dict[str, str]:
     """Endpoint de verificação: a API está de pé e em que modo está."""
     return {"status": "ok", "modo": "offline" if CONFIG.modo_offline else "online"}
+
+
+@app.get("/health")
+def health() -> dict:
+    """Verifica cada dependência externa (banco, objetos, automação, rastros).
+
+    Diferente de `/saude`, que só diz que a API está de pé e em que modo: esta
+    rota diz QUAL dependência falhou, e nunca propaga exceção.
+    """
+    return stack.estado_saude()
 
 
 @app.post("/avaliar", response_model=AvaliacaoRisco)

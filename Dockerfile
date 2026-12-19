@@ -15,6 +15,13 @@ FROM python:3.12 AS construcao
 
 WORKDIR /app
 
+# AO1 (D4): folga para o pip numa rede lenta ou instável. Sem isto, o primeiro
+# `up --build` desta máquina falhou duas vezes, sem relação com o código: uma com
+# `ReadTimeoutError` em files.pythonhosted.org e outra com "Could not find a
+# version that satisfies the requirement pydantic-core (from versions: none)".
+# Só vale neste estágio; a imagem final não carrega estas variáveis.
+ENV PIP_DEFAULT_TIMEOUT=120     PIP_RETRIES=10
+
 # ┌ PREENCHER 2 ┐ DUAS linhas, nesta ordem: copiar o arquivo de dependências
 # e, numa instrução RUN só, criar a pasta /instalado e instalar as dependências
 # nela com --prefix=/instalado (crie a pasta MESMO se o arquivo estiver vazio):
@@ -32,6 +39,12 @@ COPY --from=construcao /instalado /usr/local
 
 # ┌ PREENCHER 4 ┐ Copiar o seu código (uma linha):
 COPY src/ src/
+
+# AO1 (D4): o verificador viaja na imagem porque ele PRECISA rodar de dentro do
+# conjunto (`exec api python scripts/verifica_stack.py`): é lá que o python e as
+# dependências do projeto estão instalados. Só ele — o resto de scripts/ é do
+# ambiente de desenvolvimento e não tem o que fazer na imagem.
+COPY scripts/verifica_stack.py scripts/verifica_stack.py
 
 # ┌ PREENCHER 5 ┐ Dizer ao Python onde o seu código está (o WORKDIR é /app,
 # o código está em /app/src — uma linha ENV):
