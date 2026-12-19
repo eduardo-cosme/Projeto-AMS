@@ -1,6 +1,7 @@
-# docker-compose.completo.yml — Laboratório 02 (D4-E2, slides 15 e 16).
+# docker-compose.completo.yml — Laboratórios 02 e 04 (D4-E2 slides 15 e 16; D4-E3 slide 9).
 #
-# Dois serviços: o banco e a imagem do laboratório 01.
+# Dois serviços: o banco (laboratório 02) e a API (laboratório 04), que
+# substitui o serviço `app` da demonstração do banco.
 #
 # Subida:  docker compose -f infra/docker-compose.completo.yml up --build -d
 
@@ -33,21 +34,23 @@ services:
       retries: 24
     restart: unless-stopped
 
-  app:
-    # A imagem do laboratório 01. Este arquivo mora em infra/, então o contexto
-    # de construção é a pasta de cima (a raiz do projeto).
+  api:
+    # Laboratório 04 (D4-E3, slide 9): a API ao lado do banco. Constrói com o
+    # Dockerfile da raiz (contexto = pasta de cima, pois este arquivo mora em
+    # infra/); o CMD dele sobe `uvicorn api.principal:app`.
     build:
       context: ..
-    command: ["python", "-m", "ams.demo_banco"]
+      dockerfile: Dockerfile
     environment:
-      # `banco` é o NOME DO SERVIÇO: é por ele, e não por localhost, que a
-      # aplicação alcança o banco na rede interna do Compose.
+      # `banco` é o NOME DO SERVIÇO: é por ele, e não por localhost nem por
+      # 127.0.0.1, que a API alcança o banco na rede interna do Compose.
       BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+    ports:
+      - "8000:8000"
     depends_on:
       banco:
         # Espera a verificação de saúde passar, não apenas o processo começar.
         condition: service_healthy
-    restart: "no"
 
 # Declaração do volume usado pelo serviço banco.
 volumes:

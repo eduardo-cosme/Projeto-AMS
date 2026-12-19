@@ -39,6 +39,8 @@ COPY --from=construcao /instalado /usr/local
 
 # ┌ PREENCHER 4 ┐ Copiar o seu código (uma linha):
 COPY src/ src/
+# Laboratório 04 (D4): a camada de API (FastAPI) viaja ao lado do código.
+COPY api/ ./api/
 
 # AO1 (D4): o verificador viaja na imagem porque ele PRECISA rodar de dentro do
 # conjunto (`exec api python scripts/verifica_stack.py`): é lá que o python e as
@@ -52,4 +54,6 @@ ENV PYTHONPATH=/app/src
 
 # ┌ PREENCHER 6 ┐ O comando que executa a demonstração do módulo — a que
 # imprime a linha começando com "resultado:" (veja o enunciado, seção 0):
-CMD ["python", "-m", "ams.exemplo"]
+# Laboratório 04: o comando final sobe a API (0.0.0.0 de propósito: dentro do
+# container, quem chama está fora dele). Substitui o do laboratório 01.
+CMD ["uvicorn", "api.principal:app", "--host", "0.0.0.0", "--port", "8000"]
