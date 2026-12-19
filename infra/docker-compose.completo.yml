@@ -1,7 +1,8 @@
-# docker-compose.completo.yml — Laboratórios 02 e 04 (D4-E2 slides 15 e 16; D4-E3 slide 9).
+# docker-compose.completo.yml — Laboratórios 02, 04 e 05 (D4-E2 slides 15 e 16; D4-E3 slides 9 e 27).
 #
-# Dois serviços: o banco (laboratório 02) e a API (laboratório 04), que
-# substitui o serviço `app` da demonstração do banco.
+# Três serviços: o banco (laboratório 02), a API (laboratório 04, que
+# substitui o serviço `app` da demonstração do banco) e o modelo local
+# (laboratório 05, Ollama; o modelo em si é baixado depois, com `ollama pull`).
 #
 # Subida:  docker compose -f infra/docker-compose.completo.yml up --build -d
 
@@ -34,6 +35,23 @@ services:
       retries: 24
     restart: unless-stopped
 
+  modelo:
+    # Laboratório 05: o modelo local. Versão FIXADA (a véspera baixou esta).
+    image: ollama/ollama:0.33.2
+    # Sem o volume o modelo baixado some quando o conjunto cai.
+    volumes:
+      - dados_modelo:/root/.ollama
+    # Só na interface local: o medir.py roda na máquina e alcança o serviço por
+    # aqui; o modelo não precisa ser visto pela rede.
+    ports:
+      - "127.0.0.1:11434:11434"
+    # `ollama list` só responde quando o serviço aceita trabalho.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   api:
     # Laboratório 04 (D4-E3, slide 9): a API ao lado do banco. Constrói com o
     # Dockerfile da raiz (contexto = pasta de cima, pois este arquivo mora em
@@ -45,13 +63,19 @@ services:
       # `banco` é o NOME DO SERVIÇO: é por ele, e não por localhost nem por
       # 127.0.0.1, que a API alcança o banco na rede interna do Compose.
       BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+      # Laboratório 05: a troca local <-> remoto. `modelo` é o NOME DO SERVIÇO.
+      MODELO_ORIGEM: local
+      MODELO_URL: http://modelo:11434/v1
     ports:
       - "8000:8000"
     depends_on:
       banco:
         # Espera a verificação de saúde passar, não apenas o processo começar.
         condition: service_healthy
+      modelo:
+        condition: service_healthy
 
 # Declaração do volume usado pelo serviço banco.
 volumes:
   dados_lab02:
+  dados_modelo:
