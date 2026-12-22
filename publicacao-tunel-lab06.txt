@@ -1,0 +1,34 @@
+== publicação pelo túnel — Laboratório 06 — 19/12/2026 ==
+URL: https://portal-brilliant-stamps-funk.trycloudflare.com  (TÚNEL: morre com o comando)
+subido: cloudflared tunnel --url http://127.0.0.1:8000, sobre a imagem de publicação
+        do meu projeto (lab06-prova; CMD python servidor.py) em container, SEM
+        nenhuma variável de ambiente (sem .env, sem BANCO_URL, sem chaves).
+cloudflared: versão 2026.12.2, baixado de github.com/cloudflare/cloudflared (releases)
+
+== /health (sem credencial, pelo endereço público) ==
+HTTP 200 em 0,92 s (1ª chamada), 0,14 s (2ª)
+{"pronto":false,"detalhe":{"api":"ok","banco":"falhou"}}
+
+== /decidir (POST, caso do domínio, sem credencial) ==
+corpo: {"texto":"Ruído metálico ao frear e luz de freio acesa no painel.","prioridade":2}
+HTTP 200 em 0,12 s
+{"decisao":"atender agora","fonte":"baseline (regra por prioridade)"}
+
+== /docs (sem credencial) ==
+HTTP 200
+
+== túnel derrubado ==
+Processo do cloudflared encerrado e container removido. A mesma URL passou a
+devolver HTTP 530: a borda da Cloudflare ainda conhece o nome, mas o túnel não
+tem mais para onde entregar (o endereço morre com o comando, como o roteiro diz).
+
+== ressalvas ==
+- As requisições partiram DESTA mesma máquina, pelo endereço público (saem para
+  a internet e voltam pela borda da Cloudflare), sem cabeçalho de autorização,
+  sem cookie e sem sessão. Não foi aberta uma aba anônima em outro dispositivo,
+  que é o que o roteiro sugere; a prova por requisição sem credencial é a mesma
+  que a gravação do pacote usa.
+- pronto=false e banco=falhou são o estado verdadeiro: o container subiu sozinho,
+  sem banco. A rota de saúde acusa o que está longe, em vez de esconder.
+- A API ficou exposta à internet apenas durante a prova (cerca de 2 minutos),
+  com só as rotas de saúde, de decisão e de documentação, e sem dado nem segredo.

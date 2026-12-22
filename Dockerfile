@@ -41,6 +41,8 @@ COPY --from=construcao /instalado /usr/local
 COPY src/ src/
 # Laboratório 04 (D4): a camada de API (FastAPI) viaja ao lado do código.
 COPY api/ ./api/
+# Laboratório 06 (D4): o ponto de entrada de publicação, que lê a PORTA do ambiente.
+COPY servidor.py .
 
 # AO1 (D4): o verificador viaja na imagem porque ele PRECISA rodar de dentro do
 # conjunto (`exec api python scripts/verifica_stack.py`): é lá que o python e as
@@ -50,10 +52,15 @@ COPY scripts/verifica_stack.py scripts/verifica_stack.py
 
 # ┌ PREENCHER 5 ┐ Dizer ao Python onde o seu código está (o WORKDIR é /app,
 # o código está em /app/src — uma linha ENV):
-ENV PYTHONPATH=/app/src
+# PYTHONUNBUFFERED: os registros aparecem na tela do provedor assim que acontecem —
+# o registro de saída é o único instrumento de diagnóstico de quem publica.
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1
 
 # ┌ PREENCHER 6 ┐ O comando que executa a demonstração do módulo — a que
 # imprime a linha começando com "resultado:" (veja o enunciado, seção 0):
-# Laboratório 04: o comando final sobe a API (0.0.0.0 de propósito: dentro do
-# container, quem chama está fora dele). Substitui o do laboratório 01.
-CMD ["uvicorn", "api.principal:app", "--host", "0.0.0.0", "--port", "8000"]
+# Laboratório 06: o comando final é o servidor.py (0.0.0.0 e PORT do ambiente,
+# com reserva 8000 — a mesma porta do docker-compose.completo.yml). Substitui o
+# uvicorn direto do laboratório 04.
+EXPOSE 8000
+CMD ["python", "servidor.py"]
